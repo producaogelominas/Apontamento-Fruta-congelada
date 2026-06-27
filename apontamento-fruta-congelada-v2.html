@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fruta Congelada">
+<title>Apontamento — Fruta Congelada</title>
+<style>
+  :root {
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --green-light: #E1F5EE;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --gray: #888780;
+    --gray-light: #F1EFE8;
+    --text: #222222;
+    --text-muted: #666666;
+    --border: #E0E0E0;
+    --white: #FFFFFF;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: linear-gradient(160deg, #f0fdf7 0%, #f5f5f5 100%) !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F5F5F5; color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--green); padding: 16px 20px 14px; position: sticky; top: 0; z-index: 100; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .header-label { font-size: 12px; color: rgba(255,255,255,0.8); }
+  .header-title { font-size: 18px; font-weight: 600; color: white; }
+  .progress-bar { display: flex; gap: 4px; margin-top: 12px; }
+  .prog { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.3); transition: background 0.3s; }
+  .prog.done { background: rgba(255,255,255,0.9); }
+  .prog.active { background: white; }
+
+  /* STEPS */
+  .step { display: none; padding: 16px; }
+  .step.active { display: block; }
+  .step-header { margin-bottom: 20px; }
+  .step-num { font-size: 12px; color: var(--text-muted); margin-bottom: 2px; }
+  .step-title { font-size: 20px; font-weight: 600; color: var(--text); }
+
+  /* CARDS */
+  .card { background: white; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(29,158,117,0.06); }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--green-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .cod-pill { font-size: 11px; background: var(--green-light); color: var(--green-dark); padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+
+  /* FIELDS */
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 12px 14px; border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 16px; color: var(--text);
+    background: white; appearance: none; transition: border-color 0.2s;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(29,158,117,0.12);
+  }
+  .field input.num { font-size: 22px; font-weight: 600; text-align: center; padding: 14px; }
+  .field input.num:focus { border-color: var(--green); }
+  .field textarea { resize: none; height: 80px; font-size: 15px; }
+  .field-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* GRID 2 colunas */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid2 .field { margin-bottom: 0; }
+  .full { grid-column: span 2; }
+
+  /* HORÁRIOS */
+  .horarios { display: flex; flex-direction: column; gap: 8px; }
+  .hora-row { display: flex; align-items: center; gap: 10px; background: var(--gray-light); border-radius: var(--radius-sm); padding: 10px 14px; }
+  .hora-label { font-size: 13px; color: var(--text-muted); min-width: 100px; font-weight: 500; }
+  .hora-row input { flex: 1; border: none; background: transparent; font-size: 16px; font-weight: 600; color: var(--text); padding: 0; font-family: inherit; }
+  .hora-row input:focus { outline: none; }
+
+  /* MARCA TOGGLE */
+  .marca-toggle { display: flex; border-radius: var(--radius-sm); overflow: hidden; border: 1.5px solid var(--border); margin-bottom: 14px; }
+  .marca-toggle button { flex: 1; padding: 10px; border: none; background: white; font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+  .marca-toggle button.active-sim { background: var(--green); color: white; }
+  .marca-toggle button.active-nao { background: var(--gray-light); color: var(--text-muted); }
+  .marca-fields { overflow: hidden; transition: max-height 0.3s ease; }
+  .marca-fields.hidden { max-height: 0 !important; }
+
+  /* TOGGLE SIM/NÃO */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+  .toggle-row span { font-size: 15px; color: var(--text); }
+  .toggle { position: relative; display: inline-block; width: 48px; height: 28px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: var(--border); border-radius: 28px; transition: 0.3s; }
+  .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+  input:checked + .slider { background: var(--green); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  /* FOOTER NAV */
+  .footer { position: sticky; bottom: 0; background: white; border-top: 1px solid var(--border); padding: 12px 16px; display: flex; gap: 10px; z-index: 100; }
+  .btn-back { flex: 0 0 auto; padding: 14px 20px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: white; font-size: 15px; font-weight: 500; color: var(--text-muted); cursor: pointer; }
+  .btn-next { flex: 1; padding: 14px; border: none; border-radius: var(--radius-sm); background: var(--green); color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+  .btn-next:active { opacity: 0.85; }
+  .btn-next:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; }
+
+  /* SUCCESS */
+  .success { display: none; padding: 40px 20px; text-align: center; flex-direction: column; align-items: center; gap: 16px; min-height: 60vh; justify-content: center; }
+  .success.active { display: flex; }
+  .success-icon { width: 72px; height: 72px; border-radius: 50%; background: var(--green-light); display: flex; align-items: center; justify-content: center; }
+  .success-icon svg { width: 36px; height: 36px; stroke: var(--green-dark); stroke-width: 2.5; fill: none; }
+  .success h2 { font-size: 22px; font-weight: 700; color: var(--text); }
+  .success p { font-size: 15px; color: var(--text-muted); line-height: 1.6; max-width: 280px; }
+  .kpi-row { display: flex; gap: 12px; width: 100%; max-width: 320px; }
+  .kpi { flex: 1; background: var(--green-light); border-radius: var(--radius-sm); padding: 14px 10px; text-align: center; }
+  .kpi-val { font-size: 24px; font-weight: 700; color: var(--green-dark); }
+  .kpi-label { font-size: 11px; color: var(--green); margin-top: 2px; }
+  .btn-novo { padding: 14px 32px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: white; font-size: 15px; font-weight: 500; color: var(--text); cursor: pointer; margin-top: 8px; }
+
+  /* ERROR */
+  .error-msg { background: var(--red-light); border: 1px solid #F09595; border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; color: #A32D2D; margin-bottom: 12px; display: none; }
+
+  /* LOADING */
+  .loading { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.9); z-index: 999; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
+  .loading.active { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--green-light); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { font-size: 15px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <p>Enviando apontamento...</p>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <svg width="38" height="38" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- folhas -->
+        <ellipse cx="38" cy="22" rx="12" ry="7" fill="#52C278" transform="rotate(-30 38 22)"/>
+        <ellipse cx="50" cy="16" rx="12" ry="7" fill="#3DAF63" transform="rotate(0 50 16)"/>
+        <ellipse cx="62" cy="22" rx="12" ry="7" fill="#52C278" transform="rotate(30 62 22)"/>
+        <!-- corpo do morango -->
+        <path d="M25 38 Q20 55 30 70 Q40 85 50 88 Q60 85 70 70 Q80 55 75 38 Q65 28 50 26 Q35 28 25 38Z" fill="#E8354A"/>
+        <!-- brilho -->
+        <ellipse cx="38" cy="48" rx="6" ry="9" fill="rgba(255,255,255,0.25)" transform="rotate(-15 38 48)"/>
+        <!-- sementes -->
+        <ellipse cx="44" cy="52" rx="2" ry="2.5" fill="#C0202F" transform="rotate(-10 44 52)"/>
+        <ellipse cx="54" cy="48" rx="2" ry="2.5" fill="#C0202F" transform="rotate(10 54 48)"/>
+        <ellipse cx="48" cy="64" rx="2" ry="2.5" fill="#C0202F"/>
+        <ellipse cx="38" cy="62" rx="2" ry="2.5" fill="#C0202F" transform="rotate(-5 38 62)"/>
+        <ellipse cx="58" cy="60" rx="2" ry="2.5" fill="#C0202F" transform="rotate(5 58 60)"/>
+        <ellipse cx="50" cy="76" rx="2" ry="2.5" fill="#C0202F"/>
+        <ellipse cx="40" cy="76" rx="1.5" ry="2" fill="#C0202F"/>
+        <ellipse cx="60" cy="73" rx="1.5" ry="2" fill="#C0202F"/>
+        <!-- gelo/congelado -->
+        <ellipse cx="68" cy="35" rx="10" ry="10" fill="rgba(200,240,255,0.45)"/>
+        <text x="64" y="39" font-size="11" fill="white" font-family="Arial">❄</text>
+      </svg>
+      <div>
+        <div class="header-label">Linha de produção</div>
+        <div class="header-title">Fruta Congelada</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:rgba(255,255,255,0.7);text-align:right;">Meta diária<br><strong style="font-size:16px;color:white;">1.200 fd</strong></div>
+  </div>
+  <div class="progress-bar">
+    <div class="prog active" id="p1"></div>
+    <div class="prog" id="p2"></div>
+    <div class="prog" id="p3"></div>
+  </div>
+</div>
+
+<!-- ── STEP 1: IDENTIFICAÇÃO ── -->
+<div class="step active" id="step1">
+  <div class="step-header">
+    <div class="step-num">Tela 1 de 3</div>
+    <div class="step-title">Identificação do turno</div>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label>Data do apontamento</label>
+      <input type="date" id="data" required />
+    </div>
+    <div class="field">
+      <label>Nome do conferente</label>
+      <input type="text" id="conferente" placeholder="Digite seu nome completo" autocomplete="off" required />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Horários do turno</div>
+    <div class="horarios">
+      <div class="hora-row">
+        <span class="hora-label">H1 — Início</span>
+        <input type="time" id="h1" value="07:00" required />
+      </div>
+      <div class="hora-row">
+        <span class="hora-label">H4 — Fim</span>
+        <input type="time" id="h4" value="16:50" required />
+      </div>
+    </div>
+    <div style="height:12px;"></div>
+    <div class="toggle-row">
+      <span style="font-size:14px;">Houve intervalo de almoço?</span>
+      <label class="toggle"><input type="checkbox" id="chk_almoco" onchange="toggleAlmoco(this.checked)"><span class="slider"></span></label>
+    </div>
+    <div id="fields_almoco" class="marca-fields hidden" style="max-height:200px;">
+      <div style="height:12px;"></div>
+      <div class="horarios">
+        <div class="hora-row">
+          <span class="hora-label">H2 — Almoço</span>
+          <input type="time" id="h2" value="12:00" />
+        </div>
+        <div class="hora-row">
+          <span class="hora-label">H3 — Retorno</span>
+          <input type="time" id="h3" value="13:00" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 2: PRODUÇÃO ── -->
+<div class="step" id="step2">
+  <div class="step-header">
+    <div class="step-num">Tela 2 de 3</div>
+    <div class="step-title">Produção do dia</div>
+  </div>
+  <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Ative apenas as marcas produzidas hoje.</p>
+
+  <!-- FC015 -->
+  <div class="card">
+    <div class="card-title">🍓 <span class="cod-pill">FC015</span> Morango BH</div>
+    <div class="toggle-row"><span>Produzido hoje?</span>
+      <label class="toggle"><input type="checkbox" id="chk_fc015" onchange="toggleMarca('fc015',this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="marca-fields hidden" id="fields_fc015" style="max-height:400px;">
+      <div style="height:14px;"></div>
+      <div class="grid2">
+        <div class="field"><label>Produzido (fd)</label><input type="number" class="num" id="fc015_prod" min="0" value="0" /></div>
+        <div class="field"><label>Blocados (kg)</label><input type="number" class="num" id="fc015_bloc" min="0" value="0" /></div>
+        <div class="field"><label>Descarte (kg)</label><input type="number" class="num" id="fc015_desc" min="0" value="0" /></div>
+        <div class="field"><label>Total caixas</label><input type="number" class="num" id="fc015_cxs" min="0" value="0" /></div>
+        <div class="field full"><label>Perda Emb (und)</label><input type="number" class="num" id="fc015_pemb" min="0" value="0" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VM000 -->
+  <div class="card">
+    <div class="card-title">🍓 <span class="cod-pill">VM000</span> Morango Verdemar</div>
+    <div class="toggle-row"><span>Produzido hoje?</span>
+      <label class="toggle"><input type="checkbox" id="chk_vm000" onchange="toggleMarca('vm000',this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="marca-fields hidden" id="fields_vm000" style="max-height:400px;">
+      <div style="height:14px;"></div>
+      <div class="grid2">
+        <div class="field"><label>Produzido (fd)</label><input type="number" class="num" id="vm000_prod" min="0" value="0" /></div>
+        <div class="field"><label>Blocados (kg)</label><input type="number" class="num" id="vm000_bloc" min="0" value="0" /></div>
+        <div class="field"><label>Descarte (kg)</label><input type="number" class="num" id="vm000_desc" min="0" value="0" /></div>
+        <div class="field"><label>Total caixas</label><input type="number" class="num" id="vm000_cxs" min="0" value="0" /></div>
+        <div class="field full"><label>Perda Emb (und)</label><input type="number" class="num" id="vm000_pemb" min="0" value="0" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FC012 -->
+  <div class="card">
+    <div class="card-title">🍓 <span class="cod-pill">FC012</span> Morango Big Mais</div>
+    <div class="toggle-row"><span>Produzido hoje?</span>
+      <label class="toggle"><input type="checkbox" id="chk_fc012" onchange="toggleMarca('fc012',this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="marca-fields hidden" id="fields_fc012" style="max-height:400px;">
+      <div style="height:14px;"></div>
+      <div class="grid2">
+        <div class="field"><label>Produzido (fd)</label><input type="number" class="num" id="fc012_prod" min="0" value="0" /></div>
+        <div class="field"><label>Blocados (kg)</label><input type="number" class="num" id="fc012_bloc" min="0" value="0" /></div>
+        <div class="field"><label>Descarte (kg)</label><input type="number" class="num" id="fc012_desc" min="0" value="0" /></div>
+        <div class="field"><label>Total caixas</label><input type="number" class="num" id="fc012_cxs" min="0" value="0" /></div>
+        <div class="field full"><label>Perda Emb (und)</label><input type="number" class="num" id="fc012_pemb" min="0" value="0" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5524 -->
+  <div class="card">
+    <div class="card-title">🍓 <span class="cod-pill">5524</span> Morango Dona</div>
+    <div class="toggle-row"><span>Produzido hoje?</span>
+      <label class="toggle"><input type="checkbox" id="chk_p5524" onchange="toggleMarca('p5524',this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="marca-fields hidden" id="fields_p5524" style="max-height:400px;">
+      <div style="height:14px;"></div>
+      <div class="grid2">
+        <div class="field"><label>Produzido (fd)</label><input type="number" class="num" id="p5524_prod" min="0" value="0" /></div>
+        <div class="field"><label>Blocados (kg)</label><input type="number" class="num" id="p5524_bloc" min="0" value="0" /></div>
+        <div class="field"><label>Descarte (kg)</label><input type="number" class="num" id="p5524_desc" min="0" value="0" /></div>
+        <div class="field"><label>Total caixas</label><input type="number" class="num" id="p5524_cxs" min="0" value="0" /></div>
+        <div class="field full"><label>Perda Emb (und)</label><input type="number" class="num" id="p5524_pemb" min="0" value="0" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FC900 -->
+  <div class="card">
+    <div class="card-title">🍓 <span class="cod-pill">FC900</span> Morango Easyice</div>
+    <div class="toggle-row"><span>Produzido hoje?</span>
+      <label class="toggle"><input type="checkbox" id="chk_fc900" onchange="toggleMarca('fc900',this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="marca-fields hidden" id="fields_fc900" style="max-height:400px;">
+      <div style="height:14px;"></div>
+      <div class="grid2">
+        <div class="field"><label>Produzido (fd)</label><input type="number" class="num" id="fc900_prod" min="0" value="0" /></div>
+        <div class="field"><label>Blocados (kg)</label><input type="number" class="num" id="fc900_bloc" min="0" value="0" /></div>
+        <div class="field"><label>Descarte (kg)</label><input type="number" class="num" id="fc900_desc" min="0" value="0" /></div>
+        <div class="field"><label>Total caixas</label><input type="number" class="num" id="fc900_cxs" min="0" value="0" /></div>
+        <div class="field full"><label>Perda Emb (und)</label><input type="number" class="num" id="fc900_pemb" min="0" value="0" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FC007 -->
+  <div class="card">
+    <div class="card-title">🍓 <span class="cod-pill">FC007</span> Morango Mambo</div>
+    <div class="toggle-row"><span>Produzido hoje?</span>
+      <label class="toggle"><input type="checkbox" id="chk_fc007" onchange="toggleMarca('fc007',this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="marca-fields hidden" id="fields_fc007" style="max-height:400px;">
+      <div style="height:14px;"></div>
+      <div class="grid2">
+        <div class="field"><label>Produzido (fd)</label><input type="number" class="num" id="fc007_prod" min="0" value="0" /></div>
+        <div class="field"><label>Blocados (kg)</label><input type="number" class="num" id="fc007_bloc" min="0" value="0" /></div>
+        <div class="field"><label>Descarte (kg)</label><input type="number" class="num" id="fc007_desc" min="0" value="0" /></div>
+        <div class="field"><label>Total caixas</label><input type="number" class="num" id="fc007_cxs" min="0" value="0" /></div>
+        <div class="field full"><label>Perda Emb (und)</label><input type="number" class="num" id="fc007_pemb" min="0" value="0" /></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 3: FECHAMENTO ── -->
+<div class="step" id="step3">
+  <div class="step-header">
+    <div class="step-num">Tela 3 de 3</div>
+    <div class="step-title">Fechamento do turno</div>
+  </div>
+
+  <div class="card">
+    <div class="grid2">
+      <div class="field">
+        <label>Colaboradores</label>
+        <input type="number" class="num" id="colaboradores" min="1" value="0" />
+      </div>
+      <div class="field">
+        <label>Horas extras</label>
+        <input type="number" class="num" id="horas_extras" min="0" step="0.5" value="0" />
+        <div class="field-hint">Ex: 1.5 = 1h30</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Parada de linha</div>
+    <div class="toggle-row" style="margin-bottom:0;">
+      <span>Houve parada?</span>
+      <label class="toggle"><input type="checkbox" id="chk_parada" onchange="toggleParada(this.checked)"><span class="slider"></span></label>
+    </div>
+    <div id="fields_parada" class="marca-fields hidden" style="max-height:300px;">
+      <div style="height:14px;"></div>
+      <div class="field">
+        <label>Motivo</label>
+        <select id="motivo_parada">
+          <option value="">Selecione...</option>
+          <option>Falta de material</option>
+          <option>Problema de equipamento</option>
+          <option>Falta de pessoal</option>
+          <option>Manutenção preventiva</option>
+          <option>Outro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Duração (minutos)</label>
+        <input type="number" class="num" id="duracao_parada" min="0" value="0" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label>Observações (opcional)</label>
+      <textarea id="observacoes" placeholder="Anote qualquer ocorrência relevante do turno..."></textarea>
+    </div>
+  </div>
+
+  <div class="error-msg" id="error-msg"></div>
+</div>
+
+<!-- SUCCESS -->
+<div class="success" id="success">
+  <div class="success-icon">
+    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <h2>Apontamento enviado!</h2>
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-val" id="s-total">—</div><div class="kpi-label">Fardos produzidos</div></div>
+    <div class="kpi"><div class="kpi-val" id="s-efic">—</div><div class="kpi-label">Eficiência</div></div>
+    <div class="kpi"><div class="kpi-val" id="s-kg">—</div><div class="kpi-label">Total em kg</div></div>
+  </div>
+  <p>Os dados foram registrados na planilha e estão disponíveis para o dashboard.</p>
+  <button class="btn-novo" onclick="novoApontamento()">Novo apontamento</button>
+</div>
+
+<!-- FOOTER -->
+<div class="footer" id="footer">
+  <button class="btn-back" id="btn-back" onclick="voltar()" style="display:none;">← Voltar</button>
+  <button class="btn-next" id="btn-next" onclick="avancar()">Próximo →</button>
+</div>
+
+<script>
+// ── CONFIGURAÇÃO ──────────────────────────────────────────────
+// Cole aqui a URL gerada pelo Google Apps Script após instalar o backend
+var SHEETS_URL = "https://script.google.com/macros/s/AKfycbysEKCBv2zBDQYr5fhiSvX3cbRyLE-4SRtdJmlabAqDW1JHMIN23JMNM5lvSH9uW0yh2A/exec";
+// ─────────────────────────────────────────────────────────────
+
+var step = 1;
+var total = 3;
+
+function setStep(n) {
+  document.querySelectorAll('.step').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById('step'+n).classList.add('active');
+  ['p1','p2','p3'].forEach(function(id,i){
+    var el = document.getElementById(id);
+    el.classList.remove('active','done');
+    if(i+1 === n) el.classList.add('active');
+    else if(i+1 < n) el.classList.add('done');
+  });
+  document.getElementById('btn-back').style.display = n > 1 ? 'block' : 'none';
+  document.getElementById('btn-next').textContent = n === total ? 'Enviar apontamento ✓' : 'Próximo →';
+  window.scrollTo(0,0);
+}
+
+function validarStep1() {
+  if(!document.getElementById('data').value){ alert('Informe a data.'); return false; }
+  if(!document.getElementById('conferente').value.trim()){ alert('Informe o nome do conferente.'); return false; }
+  return true;
+}
+
+function validarStep2() {
+  var alguma = ['fc015','vm000','fc012','p5524','fc900','fc007'].some(function(m){
+    return document.getElementById('chk_'+m).checked;
+  });
+  if(!alguma){ alert('Ative pelo menos uma marca produzida hoje.'); return false; }
+  return true;
+}
+
+function avancar() {
+  if(step === 1 && !validarStep1()) return;
+  if(step === 2 && !validarStep2()) return;
+  if(step < total){ step++; setStep(step); }
+  else { enviar(); }
+}
+
+function voltar() {
+  if(step > 1){ step--; setStep(step); }
+}
+
+function toggleAlmoco(checked) {
+  var el = document.getElementById('fields_almoco');
+  if(checked){ el.classList.remove('hidden'); }
+  else { el.classList.add('hidden'); }
+}
+
+function toggleMarca(id, checked) {
+  var el = document.getElementById('fields_'+id);
+  if(checked){ el.classList.remove('hidden'); }
+  else { el.classList.add('hidden'); }
+}
+
+function toggleParada(checked) {
+  var el = document.getElementById('fields_parada');
+  if(checked){ el.classList.remove('hidden'); }
+  else { el.classList.add('hidden'); }
+}
+
+function getNum(id){ return parseInt(document.getElementById(id).value)||0; }
+function getVal(id){ return document.getElementById(id).value||''; }
+
+function enviar() {
+  var errEl = document.getElementById('error-msg');
+  errEl.style.display = 'none';
+
+  var payload = {
+    data: getVal('data'), conferente: getVal('conferente'),
+    h1: getVal('h1'), h2: document.getElementById('chk_almoco').checked ? getVal('h2') : '—', h3: document.getElementById('chk_almoco').checked ? getVal('h3') : '—', h4: getVal('h4'),
+    fc015_prod: getNum('fc015_prod'), fc015_bloc: getNum('fc015_bloc'), fc015_desc: getNum('fc015_desc'), fc015_cxs: getNum('fc015_cxs'), fc015_pemb: getNum('fc015_pemb'),
+    vm000_prod: getNum('vm000_prod'), vm000_bloc: getNum('vm000_bloc'), vm000_desc: getNum('vm000_desc'), vm000_cxs: getNum('vm000_cxs'), vm000_pemb: getNum('vm000_pemb'),
+    fc012_prod: getNum('fc012_prod'), fc012_bloc: getNum('fc012_bloc'), fc012_desc: getNum('fc012_desc'), fc012_cxs: getNum('fc012_cxs'), fc012_pemb: getNum('fc012_pemb'),
+    p5524_prod: getNum('p5524_prod'), p5524_bloc: getNum('p5524_bloc'), p5524_desc: getNum('p5524_desc'), p5524_cxs: getNum('p5524_cxs'), p5524_pemb: getNum('p5524_pemb'),
+    fc900_prod: getNum('fc900_prod'), fc900_bloc: getNum('fc900_bloc'), fc900_desc: getNum('fc900_desc'), fc900_cxs: getNum('fc900_cxs'), fc900_pemb: getNum('fc900_pemb'),
+    fc007_prod: getNum('fc007_prod'), fc007_bloc: getNum('fc007_bloc'), fc007_desc: getNum('fc007_desc'), fc007_cxs: getNum('fc007_cxs'), fc007_pemb: getNum('fc007_pemb'),
+    colaboradores: getNum('colaboradores'), horas_extras: getVal('horas_extras'),
+    parada: document.getElementById('chk_parada').checked ? 'Sim' : 'Não',
+    motivo_parada: getVal('motivo_parada'), duracao_parada: getNum('duracao_parada'),
+    observacoes: getVal('observacoes')
+  };
+
+  if(SHEETS_URL === "COLE_AQUI_A_URL_DO_APPS_SCRIPT") {
+    var total = payload.fc015_prod+payload.vm000_prod+payload.fc012_prod+payload.p5524_prod+payload.fc900_prod+payload.fc007_prod;
+    mostrarSucesso({ totalProd: total, eficiencia: ((total/1200)*100).toFixed(1) });
+    return;
+  }
+
+  document.getElementById('loading').classList.add('active');
+  fetch(SHEETS_URL, { method:'POST', mode:'no-cors', body: JSON.stringify(payload) })
+    .then(function(r){ return r.type === "opaque" ? { status: "ok", totalProd: payload.fc015_prod+payload.vm000_prod+payload.fc012_prod+payload.p5524_prod+payload.fc900_prod+payload.fc007_prod, eficiencia: (((payload.fc015_prod+payload.vm000_prod+payload.fc012_prod+payload.p5524_prod+payload.fc900_prod+payload.fc007_prod)/1200)*100).toFixed(1) } : r.json(); })
+    .then(function(res){
+      document.getElementById('loading').classList.remove('active');
+      if(res.status === 'ok'){ mostrarSucesso(res); }
+      else { mostrarErro('Erro ao salvar: ' + (res.msg||'tente novamente.')); }
+    })
+    .catch(function(){
+      document.getElementById('loading').classList.remove('active');
+      mostrarErro('Sem conexão. Verifique a internet e tente novamente.');
+    });
+}
+
+function mostrarSucesso(res) {
+  document.querySelectorAll('.step').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById('footer').style.display = 'none';
+  document.getElementById('success').classList.add('active');
+  document.getElementById('s-total').textContent = res.totalProd || '—';
+  document.getElementById('s-efic').textContent = (res.eficiencia || '—') + '%';
+  document.getElementById('s-kg').textContent = res.totalProd ? Math.round(res.totalProd * 10.02) + ' kg' : '—';
+}
+
+function mostrarErro(msg) {
+  var errEl = document.getElementById('error-msg');
+  errEl.textContent = msg;
+  errEl.style.display = 'block';
+}
+
+function novoApontamento() {
+  document.getElementById('success').classList.remove('active');
+  document.getElementById('footer').style.display = 'flex';
+  document.getElementById('data').value = new Date().toISOString().split('T')[0];
+  document.getElementById('conferente').value = '';
+  ['fc015','vm000','fc012','p5524','fc900','fc007'].forEach(function(m){
+    document.getElementById('chk_'+m).checked = false;
+    document.getElementById('fields_'+m).classList.add('hidden');
+    ['prod','bloc','desc','cxs','pemb'].forEach(function(f){
+      document.getElementById(m+'_'+f).value = 0;
+    });
+  });
+  document.getElementById('chk_almoco').checked = false;
+  document.getElementById('fields_almoco').classList.add('hidden');
+  document.getElementById('chk_parada').checked = false;
+  document.getElementById('fields_parada').classList.add('hidden');
+  document.getElementById('colaboradores').value = 0;
+  document.getElementById('horas_extras').value = 0;
+  document.getElementById('observacoes').value = '';
+  step = 1;
+  setStep(1);
+}
+
+document.getElementById('data').value = new Date().toISOString().split('T')[0];
+setStep(1);
+</script>
+</body>
+</html>
